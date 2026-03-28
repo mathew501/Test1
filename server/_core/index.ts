@@ -2,8 +2,10 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import path from "path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
+import { registerApiRoutes } from "./registerApiRoutes";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -35,6 +37,8 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
+  // REST API for external AI agent integration
+  registerApiRoutes(app);
   // tRPC API
   app.use(
     "/api/trpc",
@@ -43,6 +47,12 @@ async function startServer() {
       createContext,
     })
   );
+  // Serve API documentation
+  app.get("/api-docs", (req, res) => {
+    const docPath = path.join(__dirname, "../../API_DOCUMENTATION.md");
+    res.sendFile(docPath);
+  });
+
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
@@ -59,7 +69,10 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    console.log(`API Documentation: http://localhost:${port}/api-docs`);
   });
 }
 
 startServer().catch(console.error);
+
+export { startServer };
