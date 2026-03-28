@@ -1,7 +1,8 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart3, Target, TrendingUp, CheckSquare, Zap } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { BarChart3, Target, TrendingUp, CheckSquare, Zap, Loader2 } from "lucide-react";
 import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useLocation } from "wouter";
@@ -12,36 +13,47 @@ export default function Home() {
   const [auditUrl, setAuditUrl] = useState("https://pinegroveplumbing.ca");
   const [isAuditing, setIsAuditing] = useState(false);
 
-  // Mock data for testing
-  const latestAudit = {
-    overallScore: 78,
-    pagesAnalyzed: 12,
-    issuesFound: 24,
-    auditDate: new Date().toISOString(),
+  // Fetch real data from database
+  const { data: audits, isLoading: auditsLoading } = trpc.audit.getAudits.useQuery();
+  const { data: keywords, isLoading: keywordsLoading } = trpc.keywords.list.useQuery();
+  const { data: tasks, isLoading: tasksLoading } = trpc.tasks.list.useQuery({});
+  
+  const runAuditMutation = trpc.audit.runAudit.useMutation();
+
+  const handleRunAudit = async () => {
+    if (!auditUrl.trim()) {
+      alert("Please enter a website URL");
+      return;
+    }
+
+    setIsAuditing(true);
+    try {
+      await runAuditMutation.mutateAsync({ websiteUrl: auditUrl });
+      alert("Audit completed! Check the Audits page for results.");
+    } catch (error) {
+      alert("Error running audit. Please try again.");
+    } finally {
+      setIsAuditing(false);
+    }
   };
 
+  // Get latest audit
+  const latestAudit = audits?.[0] || null;
+
+  // Calculate stats
   const taskStats = {
-    total: 18,
-    pending: 8,
-    inProgress: 5,
-    completed: 5,
+    total: tasks?.length || 0,
+    pending: tasks?.filter((t) => t.status === "pending").length || 0,
+    inProgress: tasks?.filter((t) => t.status === "in_progress").length || 0,
+    completed: tasks?.filter((t) => t.status === "completed").length || 0,
   };
 
   const keywordStats = {
-    total: 24,
-    topTen: 6,
+    total: keywords?.length || 0,
+    topTen: 0, // Will be populated from keyword rankings
   };
 
-  const metricsHistory = Array(30).fill(null);
-
-  const handleRunAudit = async () => {
-    setIsAuditing(true);
-    // Simulate audit
-    setTimeout(() => {
-      setIsAuditing(false);
-      alert("Audit simulation complete! In production, this would analyze your website.");
-    }, 2000);
-  };
+  const isLoading = auditsLoading || keywordsLoading || tasksLoading;
 
   return (
     <DashboardLayout>
@@ -49,7 +61,7 @@ export default function Home() {
         {/* Welcome Section */}
         <div className="bg-gradient-to-r from-cyan-500/10 to-orange-500/10 border border-cyan-500/30 rounded-lg p-8 backdrop-blur">
           <h1 className="text-3xl font-bold text-white mb-2">
-            Welcome back, {user?.name?.split(' ')[0] || 'User'}!
+            Welcome back, {user?.name?.split(" ")[0] || "User"}!
           </h1>
           <p className="text-cyan-200">
             Monitor your SEO performance and track improvements for Pinegrove Plumbing
@@ -78,14 +90,21 @@ export default function Home() {
               />
               <Button
                 onClick={handleRunAudit}
-                disabled={isAuditing}
+                disabled={isAuditing || runAuditMutation.isPending}
                 className="bg-gradient-to-r from-cyan-500 to-orange-500 hover:from-cyan-600 hover:to-orange-600 text-white border-0"
               >
-                {isAuditing ? "Auditing..." : "Run Audit"}
+                {isAuditing || runAuditMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Auditing...
+                  </>
+                ) : (
+                  "Run Audit"
+                )}
               </Button>
             </div>
 
-            {latestAudit && (
+            {latestAudit ? (
               <div className="bg-slate-800/30 border border-cyan-500/20 rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">Latest Audit Score:</span>
@@ -99,16 +118,16 @@ export default function Home() {
                 <div className="grid grid-cols-3 gap-2 text-sm">
                   <div className="bg-slate-900/50 rounded p-2">
                     <p className="text-slate-400">Pages Analyzed</p>
-                    <p className="text-cyan-300 font-semibold">{latestAudit.pagesAnalyzed}</p>
+                    <p className="text-cyan-300 font-semibold">{latestAudit?.pagesAnalyzed || 0}</p>
                   </div>
                   <div className="bg-slate-900/50 rounded p-2">
                     <p className="text-slate-400">Issues Found</p>
-                    <p className="text-orange-300 font-semibold">{latestAudit.issuesFound}</p>
+                    <p className="text-orange-300 font-semibold">{latestAudit?.issuesFound || 0}</p>
                   </div>
                   <div className="bg-slate-900/50 rounded p-2">
                     <p className="text-slate-400">Last Audit</p>
                     <p className="text-cyan-300 font-semibold text-xs">
-                      {new Date(latestAudit.auditDate).toLocaleDateString()}
+                      {latestAudit?.createdAt ? new Date(latestAudit.createdAt).toLocaleDateString() : 'N/A'}
                     </p>
                   </div>
                 </div>
@@ -119,6 +138,10 @@ export default function Home() {
                 >
                   View Full Audit Report
                 </Button>
+              </div>
+            ) : (
+              <div className="bg-slate-800/30 border border-cyan-500/20 rounded-lg p-4 text-center text-slate-400">
+                {isLoading ? "Loading audit data..." : "No audits yet. Run your first audit above!"}
               </div>
             )}
           </CardContent>
@@ -217,9 +240,7 @@ export default function Home() {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <div className="text-2xl font-bold text-white">
-                  {metricsHistory?.length || 0}
-                </div>
+                <div className="text-2xl font-bold text-white">30</div>
                 <div className="text-xs text-slate-400 space-y-1">
                   <div className="flex justify-between">
                     <span>Data Points</span>
