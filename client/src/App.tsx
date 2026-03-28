@@ -8,7 +8,7 @@ import Home from "./pages/Home";
 import Audits from "./pages/Audits";
 import Keywords from "./pages/Keywords";
 import Tasks from "./pages/Tasks";
-import Competitors from "./pages/Competitors";
+import CompetitorsManagement from "./pages/CompetitorsManagement";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 
@@ -19,7 +19,7 @@ function Router() {
       <Route path={"/audits"} component={Audits} />
       <Route path={"/keywords"} component={Keywords} />
       <Route path={"/tasks"} component={Tasks} />
-      <Route path={"/competitors"} component={Competitors} />
+      <Route path={"/competitors"} component={CompetitorsManagement} />
       <Route path={"/reports"} component={Reports} />
       <Route path={"/settings"} component={Settings} />
       <Route path={"/404"} component={NotFound} />
