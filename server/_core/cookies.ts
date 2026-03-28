@@ -9,6 +9,11 @@ function isIpAddress(host: string) {
 }
 
 function isSecureRequest(req: Request) {
+  // Always secure on production manus.space domains
+  if (req.hostname && req.hostname.includes("manus.space")) {
+    return true;
+  }
+
   if (req.protocol === "https") return true;
 
   const forwardedProto = req.headers["x-forwarded-proto"];

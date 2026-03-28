@@ -136,3 +136,10 @@
 - [ ] Add rate limiting and usage tracking (future enhancement)
 - [ ] Create API client libraries for popular AI frameworks (future enhancement)
 - [x] Document API usage examples for Claude, GPT, Gemini, cURL
+
+
+## Phase 13: Bug Fixes & Troubleshooting
+- [ ] Debug OAuth redirect loop issue on published domain
+- [ ] Test authentication flow in multiple browsers (Safari, Chrome, Firefox)
+- [ ] Verify cookie and session handling
+- [ ] Test on mobile devices (iPad, iPhone, Android)
