@@ -53,15 +53,10 @@ export default function DashboardLayout({
   });
   // Temporarily bypass authentication for testing
   const user = { id: 1, name: "Test User", email: "test@pinegrove.ca", role: "admin" };
-  const { loading } = useAuth();
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, sidebarWidth.toString());
   }, [sidebarWidth]);
-
-  if (loading) {
-    return <DashboardLayoutSkeleton />
-  }
 
   return (
     <SidebarProvider

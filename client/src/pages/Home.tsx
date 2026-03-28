@@ -1,8 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { trpc } from "@/lib/trpc";
-import { BarChart3, Target, TrendingUp, CheckSquare, AlertCircle, Zap } from "lucide-react";
+import { BarChart3, Target, TrendingUp, CheckSquare, Zap } from "lucide-react";
 import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useLocation } from "wouter";
@@ -13,49 +12,35 @@ export default function Home() {
   const [auditUrl, setAuditUrl] = useState("https://pinegroveplumbing.ca");
   const [isAuditing, setIsAuditing] = useState(false);
 
-  // Fetch latest audit
-  const { data: latestAudit } = trpc.audit.getLatestAudit.useQuery();
-  
-  // Fetch tasks summary
-  const { data: allTasks } = trpc.tasks.list.useQuery({});
-  
-  // Fetch keywords
-  const { data: keywords } = trpc.keywords.list.useQuery();
-  
-  // Fetch metrics history
-  const { data: metricsHistory } = trpc.metrics.getHistory.useQuery({ days: 30 });
-
-  // Run audit mutation
-  const runAuditMutation = trpc.audit.runAudit.useMutation({
-    onSuccess: (data) => {
-      setIsAuditing(false);
-      // Refresh latest audit
-      trpc.useUtils().audit.getLatestAudit.invalidate();
-    },
-    onError: (error) => {
-      setIsAuditing(false);
-      console.error("Audit failed:", error);
-    },
-  });
-
-  const handleRunAudit = async () => {
-    setIsAuditing(true);
-    await runAuditMutation.mutateAsync({ websiteUrl: auditUrl });
+  // Mock data for testing
+  const latestAudit = {
+    overallScore: 78,
+    pagesAnalyzed: 12,
+    issuesFound: 24,
+    auditDate: new Date().toISOString(),
   };
 
   const taskStats = {
-    total: allTasks?.length || 0,
-    pending: allTasks?.filter((t: any) => t.status === 'pending').length || 0,
-    inProgress: allTasks?.filter((t: any) => t.status === 'in_progress').length || 0,
-    completed: allTasks?.filter((t: any) => t.status === 'completed').length || 0,
+    total: 18,
+    pending: 8,
+    inProgress: 5,
+    completed: 5,
   };
 
   const keywordStats = {
-    total: keywords?.length || 0,
-    topTen: keywords?.filter((k: any) => {
-      // This would need actual ranking data
-      return Math.random() > 0.5; // Placeholder
-    }).length || 0,
+    total: 24,
+    topTen: 6,
+  };
+
+  const metricsHistory = Array(30).fill(null);
+
+  const handleRunAudit = async () => {
+    setIsAuditing(true);
+    // Simulate audit
+    setTimeout(() => {
+      setIsAuditing(false);
+      alert("Audit simulation complete! In production, this would analyze your website.");
+    }, 2000);
   };
 
   return (
@@ -64,7 +49,7 @@ export default function Home() {
         {/* Welcome Section */}
         <div className="bg-gradient-to-r from-cyan-500/10 to-orange-500/10 border border-cyan-500/30 rounded-lg p-8 backdrop-blur">
           <h1 className="text-3xl font-bold text-white mb-2">
-            Welcome back, {user?.name?.split(' ')[0]}!
+            Welcome back, {user?.name?.split(' ')[0] || 'User'}!
           </h1>
           <p className="text-cyan-200">
             Monitor your SEO performance and track improvements for Pinegrove Plumbing
