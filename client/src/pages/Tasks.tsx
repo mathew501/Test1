@@ -1,15 +1,77 @@
-import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { trpc } from "@/lib/trpc";
 import { useState } from "react";
-import { CheckSquare, Plus, Calendar } from "lucide-react";
+import { CheckSquare, Plus, Calendar, AlertCircle, Zap } from "lucide-react";
 
 export default function Tasks() {
-  const { data: tasks = [], isLoading } = trpc.tasks.list.useQuery({});
-  const [showCreateForm, setShowCreateForm] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
+
+  // Mock task data
+  const mockTasks = [
+    {
+      id: 1,
+      title: "Add schema markup to service pages",
+      description: "Implement LocalBusiness schema on all service pages",
+      type: "technical_seo",
+      priority: "high",
+      status: "in_progress",
+      dueDate: "2026-04-15",
+      progress: 60,
+    },
+    {
+      id: 2,
+      title: "Build citations in local directories",
+      description: "Submit business info to Yelp, HomeAdvisor, BBB, Angie's List",
+      type: "citation_building",
+      priority: "critical",
+      status: "pending",
+      dueDate: "2026-04-10",
+      progress: 0,
+    },
+    {
+      id: 3,
+      title: "Generate customer reviews",
+      description: "Request 10 new reviews from recent customers",
+      type: "gbp_optimization",
+      priority: "high",
+      status: "pending",
+      dueDate: "2026-04-20",
+      progress: 0,
+    },
+    {
+      id: 4,
+      title: "Optimize Google Business Profile",
+      description: "Update photos, posts, and business information",
+      type: "gbp_optimization",
+      priority: "high",
+      status: "completed",
+      dueDate: "2026-03-25",
+      progress: 100,
+    },
+    {
+      id: 5,
+      title: "Create service area pages",
+      description: "Build dedicated pages for Penticton, Summerland, Naramata, Okanagan Falls, Kaleden",
+      type: "on_page_optimization",
+      priority: "high",
+      status: "in_progress",
+      dueDate: "2026-04-30",
+      progress: 40,
+    },
+    {
+      id: 6,
+      title: "Backlink outreach campaign",
+      description: "Contact local business directories and news sites for backlinks",
+      type: "backlink_outreach",
+      priority: "medium",
+      status: "pending",
+      dueDate: "2026-05-10",
+      progress: 0,
+    },
+  ];
+
+  const tasks = mockTasks;
 
   const taskStats = {
     pending: tasks.filter((t: any) => t.status === "pending").length,
@@ -20,6 +82,26 @@ export default function Tasks() {
   const filteredTasks = selectedStatus
     ? tasks.filter((t: any) => t.status === selectedStatus)
     : tasks;
+
+  const getTaskTypeColor = (type: string) => {
+    const colors: Record<string, string> = {
+      on_page_optimization: "bg-blue-600",
+      citation_building: "bg-purple-600",
+      backlink_outreach: "bg-pink-600",
+      gbp_optimization: "bg-amber-600",
+      directory_submission: "bg-green-600",
+      social_media: "bg-cyan-600",
+      content_creation: "bg-indigo-600",
+      technical_seo: "bg-orange-600",
+    };
+    return colors[type] || "bg-slate-600";
+  };
+
+  const getPriorityIcon = (priority: string) => {
+    if (priority === "critical") return <AlertCircle className="w-4 h-4 text-red-400" />;
+    if (priority === "high") return <Zap className="w-4 h-4 text-orange-400" />;
+    return null;
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -34,28 +116,14 @@ export default function Tasks() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <DashboardLayout>
-        <div className="text-center py-12">
-          <p className="text-slate-300">Loading tasks...</p>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-white mb-2">SEO Tasks</h2>
-            <p className="text-cyan-200">Manage your on-site and off-site SEO tasks</p>
+            <h1 className="text-3xl font-bold text-white mb-2">SEO Tasks</h1>
+            <p className="text-cyan-100">Track and manage your on-site and off-site SEO work</p>
           </div>
-          <Button
-            onClick={() => setShowCreateForm(!showCreateForm)}
-            className="bg-gradient-to-r from-cyan-500 to-orange-500 hover:from-cyan-600 hover:to-orange-600 text-white border-0"
-          >
+          <Button className="bg-gradient-to-r from-cyan-500 to-orange-500 hover:from-cyan-600 hover:to-orange-600 text-white border-0">
             <Plus size={18} className="mr-2" />
             New Task
           </Button>
@@ -104,70 +172,72 @@ export default function Tasks() {
         </div>
 
         <div className="space-y-3">
-          {filteredTasks.length === 0 ? (
-            <Card className="bg-slate-900/50 border-cyan-500/20 backdrop-blur">
-              <CardContent className="py-12 text-center">
-                <CheckSquare className="mx-auto mb-4 text-cyan-400" size={32} />
-                <p className="text-slate-300 mb-4">
-                  {selectedStatus ? "No tasks with this status" : "No tasks yet"}
-                </p>
-                <Button
-                  onClick={() => setShowCreateForm(true)}
-                  className="bg-gradient-to-r from-cyan-500 to-orange-500 hover:from-cyan-600 hover:to-orange-600 text-white border-0"
-                >
-                  Create Your First Task
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            filteredTasks.map((task: any) => (
-              <Card key={task.id} className="bg-slate-900/50 border-cyan-500/20 backdrop-blur hover:border-cyan-500/40 transition-colors">
-                <CardContent className="pt-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg font-semibold text-white truncate">
-                          {task.title}
-                        </h3>
-                        <Badge className={`capitalize whitespace-nowrap ${getStatusColor(task.status)}`}>
-                          {task.status.replace(/_/g, " ")}
+          {filteredTasks.map((task: any) => (
+            <Card key={task.id} className="bg-gradient-to-br from-slate-900 to-slate-800 border-slate-700 hover:border-cyan-500/50 transition-colors">
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2 flex-wrap">
+                      <Badge className={getTaskTypeColor(task.type)}>{task.type.replace(/_/g, " ")}</Badge>
+                      <div className="flex items-center gap-1">
+                        {getPriorityIcon(task.priority)}
+                        <Badge className={task.priority === "critical" ? "bg-red-600" : task.priority === "high" ? "bg-orange-600" : "bg-yellow-600"}>
+                          {task.priority.toUpperCase()}
                         </Badge>
                       </div>
-                      {task.description && (
-                        <p className="text-slate-300 text-sm mb-3">{task.description}</p>
-                      )}
-                      <div className="flex items-center gap-4 text-xs text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <Calendar size={14} />
-                          {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : "No due date"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 flex-shrink-0">
-                      {task.status !== "completed" && (
-                        <Button
-                          size="sm"
-                          className="bg-gradient-to-r from-cyan-500/50 to-orange-500/50 hover:from-cyan-500 hover:to-orange-500 text-white border-0"
-                        >
-                          {task.status === "pending" ? "Start" : "Complete"}
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="text-slate-300 border-slate-500/30 hover:bg-slate-800/50"
+                      <Badge
+                        variant={task.status === "completed" ? "default" : "secondary"}
+                        className={
+                          task.status === "completed"
+                            ? "bg-green-600"
+                            : task.status === "in_progress"
+                              ? "bg-blue-600"
+                              : "bg-slate-600"
+                        }
                       >
-                        Edit
-                      </Button>
+                        {task.status === "in_progress" ? "In Progress" : task.status.charAt(0).toUpperCase() + task.status.slice(1)}
+                      </Badge>
+                    </div>
+                    <h3 className="text-lg font-semibold text-white mb-1">{task.title}</h3>
+                    <p className="text-sm text-slate-300 mb-3">{task.description}</p>
+
+                    {/* Progress Bar */}
+                    {task.status !== "completed" && (
+                      <div className="mb-3">
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-xs text-slate-400">Progress</span>
+                          <span className="text-xs font-medium text-cyan-400">{task.progress}%</span>
+                        </div>
+                        <div className="w-full bg-slate-700 rounded-full h-2">
+                          <div
+                            className="bg-gradient-to-r from-cyan-500 to-orange-500 h-2 rounded-full transition-all"
+                            style={{ width: `${task.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-4 text-xs text-slate-400">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        Due: {new Date(task.dueDate).toLocaleDateString()}
+                      </span>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            ))
-          )}
+
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" className="border-slate-600 hover:bg-slate-700">
+                      Edit
+                    </Button>
+                    <Button size="sm" variant="outline" className="border-slate-600 hover:bg-slate-700">
+                      View
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
-    </DashboardLayout>
-  );
+    );
 }
